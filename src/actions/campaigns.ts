@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { auditLogs, campaigns } from "@/db/database/schema";
 import { requireUser } from "@/lib/auth/session";
@@ -82,7 +82,7 @@ export async function transitionCampaignAction(campaignId: string, to: CampaignS
   const [campaign] = await db
     .select({ status: campaigns.status })
     .from(campaigns)
-    .where(eq(campaigns.id, campaignId))
+    .where(and(eq(campaigns.id, campaignId), eq(campaigns.userId, user.id)))
     .limit(1);
 
   if (!campaign) {
@@ -96,7 +96,7 @@ export async function transitionCampaignAction(campaignId: string, to: CampaignS
   await db
     .update(campaigns)
     .set({ status: to, updatedAt: new Date() })
-    .where(eq(campaigns.id, campaignId));
+    .where(and(eq(campaigns.id, campaignId), eq(campaigns.userId, user.id)));
 
   await db.insert(auditLogs).values({
     userId: user.id,
